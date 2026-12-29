@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A6 // MOVEMENT & CODE</title>
+  <style>
+    /* ================================
+       1. VARIABLES & RESET
+       ================================ */
+    :root {
+      /* Deconstructed A6 Notebook (Home) */
+      --bg-paper: #0e0d12;
+      --grid-line: rgba(168, 85, 247, 0.14);
+      --ink-main: #f4f1ea;
+      --ink-muted: #9a93a6;
+
+      /* Concept Lab Accents (F1 x Tyler x Purple/Red) */
+      --neon-purple: #a855f7;
+      --deep-purple: #4c1d95;
+      --f1-red: #ff2800;
+      --card-dark: rgba(20, 17, 28, 0.85);
+      --border-raw: rgba(244, 241, 234, 0.18);
+
+      --font-mono: 'Courier New', Courier, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-paper);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* ================================
+       2. MOBILE-FIRST SHELL (A6 SPINE)
+       ================================ */
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      border-left: 1px dashed var(--border-raw);
+      border-right: 1px dashed var(--border-raw);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: rgba(14, 13, 18, 0.88);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px dashed var(--border-raw);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+      background: rgba(14, 13, 18, 0.94);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+    }
+
+    .nav-btn {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 5px 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn.active {
+      color: var(--ink-main);
+      border: 1px dashed var(--neon-purple);
+      background: rgba(168, 85, 247, 0.12);
+    }
+
+    .page-view {
+      display: none;
+      flex: 1;
+      padding: 20px 16px 40px;
+      animation: pageFade 0.35s ease forwards;
+    }
+
+    .page-view.active {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @keyframes pageFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================================
+       3. PAGE 1: DECONSTRUCTED HOME
+       ================================ */
+    .notebook-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-raw);
+      padding-bottom: 8px;
+    }
+
+    .hero-deconstructed {
+      padding: 18px 0;
+      border-bottom: 1px dashed var(--border-raw);
+    }
+
+    .hero-deconstructed h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+    }
+
+    .hero-deconstructed p {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+    }
+
+    .sheet-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 16px;
+      border: 1px dashed var(--border-raw);
+      background: var(--card-dark);
+      color: var(--ink-main);
+      text-align: left;
+      width: 100%;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+      position: relative;
+    }
+
+    .sheet-link:active {
+      transform: scale(0.98);
+    }
+
+    .sheet-link.lab-accent {
+      border-color: rgba(255, 40, 0, 0.45);
+    }
+
+    .sheet-link.lab-accent:hover {
+      border-color: var(--f1-red);
+      box-shadow: 0 0 18px rgba(255, 40, 0, 0.15);
+    }
+
+    .sheet-link.choreo-accent:hover {
+      border-color: var(--neon-purple);
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.15);
+    }
+
+    .sheet-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--f1-red);
+      display: block;
+      margin-bottom: 4px;
+      letter-spacing: 0.1em;
+    }
+
+    .sheet-tag.purple {
+      color: var(--neon-purple);
+    }
+
+    .sheet-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .sheet-arrow {
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      color: var(--ink-muted);
+    }
+
+    .connect-strip {
+      margin-top: auto;
+      padding-top: 20px;
+      border-top: 1px dashed var(--border-raw);
+    }
+
+    .connect-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .social-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .social-pill {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      color: var(--ink-main);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 10px;
+      border: 1px solid var(--border-raw);
+      transition: all 0.2s ease;
+    }
+
+    .social-pill:hover {
+      border-color: var(--neon-purple);
+      color: var(--neon-purple);
+    }
+
+    /* ================================
+       4. PAGE 2: CONCEPT LAB (F1 x TYLER)
+       ================================ */
+    .ticker-wrap {
+      width: 100%;
+      overflow: hidden;
+      background: var(--f1-red);
+      color: #0e0d12;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 11px;
+      padding: 6px 0;
+      white-space: nowrap;
+      border: 1px solid #000;
+    }
+
+    .ticker-move {
+      display: inline-block;
+      animation: marquee 14s linear infinite;
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .orb-stage {
+      height: 250px;
+      border: 1px dashed var(--neon-purple);
+      background: radial-gradient(circle at 50% 60%, rgba(168, 85, 247, 0.18), rgba(14, 13, 18, 0.95) 70%);
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding-bottom: 34px;
+      overflow: hidden;
+    }
+
+    .orb-hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--neon-purple);
+      letter-spacing: 0.1em;
+    }
+
+    .bouncing-orb {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      position: relative;
+      z-index: 2;
+      background: radial-gradient(
+        circle at 30% 28%,
+        #ffffff 0%,
+        #f59e0b 6%,
+        var(--f1-red) 35%,
+        var(--neon-purple) 70%,
+        #1e0a3c 100%
+      );
+      box-shadow:
+        0 0 28px rgba(168, 85, 247, 0.85),
+        0 0 55px rgba(255, 40, 0, 0.45),
+        inset -10px -10px 20px rgba(0, 0, 0, 0.65);
+      animation: bounceOrb 2.2s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+    }
+
+    .orb-shadow {
+      position: absolute;
+      bottom: 26px;
+      width: 70px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.7), rgba(255, 40, 0, 0.2), transparent 70%);
+      filter: blur(4px);
+      animation: shadowScale 2.2s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+    }
+
+    @keyframes bounceOrb {
+      0%, 100% {
+        transform: translateY(0) scaleX(1.16) scaleY(0.84);
+      }
+      12% {
+        transform: translateY(-20px) scaleX(0.92) scaleY(1.08);
+      }
+      50% {
+        transform: translateY(-120px) scaleX(1) scaleY(1);
+      }
+      88% {
+        transform: translateY(-15px) scaleX(0.94) scaleY(1.06);
+      }
+    }
+
+    @keyframes shadowScale {
+      0%, 100% {
+        transform: scale(1.15);
+        opacity: 0.9;
+      }
+      50% {
+        transform: scale(0.45);
+        opacity: 0.25;
+      }
+    }
+
+    .code-snippet-box {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      padding: 14px;
+      background: #09080c;
+      border-left: 3px solid var(--f1-red);
+      border-top: 1px solid var(--border-raw);
+      border-right: 1px solid var(--border-raw);
+      border-bottom: 1px solid var(--border-raw);
+      color: #d8b4fe;
+    }
+
+    .code-comment { color: #6b7280; }
+    .code-red { color: var(--f1-red); }
+
+    /* ================================
+       5. PAGE 3: CHOREOGRAPHY PORTFOLIO
+       ================================ */
+    .reel-card {
+      border: 1px dashed var(--border-raw);
+      background: var(--card-dark);
+      overflow: hidden;
+    }
+
+    .reel-placeholder {
+      height: 170px;
+      background: linear-gradient(135deg, #1d1130 0%, #0e0d12 60%, #2a0a0d 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px dashed var(--border-raw);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .play-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--neon-purple);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-main);
+      font-size: 14px;
+      padding-left: 3px;
+    }
+
+    .reel-info {
+      padding: 14px;
+    }
+
+    .reel-info h3 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .reel-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--neon-purple);
+      margin-bottom: 6px;
+    }
+
+    .reel-info p {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .booking-box {
+      border: 1px solid var(--neon-purple);
+      background: rgba(168, 85, 247, 0.08);
+      padding: 18px 16px;
+      text-align: center;
+    }
+
+    .booking-box h3 {
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+
+    .booking-box p {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .cta-btn {
+      display: inline-block;
+      width: 100%;
+      padding: 12px;
+      background: var(--f1-red);
+      color: #fff;
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <span style="color: var(--f1-red);">A6 // 001</span>
+      <nav style="display: flex; gap: 4px;">
+        <button class="nav-btn active" onclick="showPage('home', this)">Index</button>
+        <button class="nav-btn" onclick="showPage('lab', this)">Lab</button>
+        <button class="nav-btn" onclick="showPage('choreo', this)">Work</button>
+      </nav>
+    </header>
+
+    <!-- PAGE 1: DECONSTRUCTED A6 NOTEBOOK HOME -->
+    <main id="home" class="page-view active">
+      <div class="notebook-meta">
+        <span>FORMAT: LOOSE-LEAF / A6</span>
+        <span>REV: 2026.12</span>
+      </div>
+
+      <section class="hero-deconstructed">
+        <h1>hbmovment<br><span style="color: var(--neon-purple);">Movement &amp;</span><br>Direction.</h1>
+        <p>
+          An unbound digital notebook. Part choreographic archive, part kinetic moodboard.
+          Built to be rearranged, torn out, or rewritten at will.
+        </p>
+      </section>
+
+      <button class="sheet-link lab-accent" onclick="jumpTo('lab', 1)">
+        <div>
+          <span class="sheet-tag">SHEET 02 // FLUID EXPLORATION</span>
+          <span class="sheet-title">F1 × Purple Code Lab</span>
+        </div>
+        <span class="sheet-arrow">→</span>
+      </button>
+
+      <button class="sheet-link choreo-accent" onclick="jumpTo('choreo', 2)">
+        <div>
+          <span class="sheet-tag purple">SHEET 03 // PORTFOLIO</span>
+          <span class="sheet-title">Choreography &amp; Reels</span>
+        </div>
+        <span class="sheet-arrow">→</span>
+      </button>
+
+      <section class="connect-strip">
+        <span class="connect-label">Connect / Dispatch</span>
+        <div class="social-grid">
+          <a href="mailto:hbmov.ment@gmail.com" class="social-pill">Email ↗</a>
+          <a href="https://instagram.com/hbmovment" target="_blank" rel="noopener noreferrer" class="social-pill">Instagram @hbmovment ↗</a>
+          <!-- Future YouTube placeholder:
+          <a href="https://youtube.com/@yourhandle" target="_blank" rel="noopener noreferrer" class="social-pill">YouTube ↗</a>
+          -->
+        </div>
+      </section>
+    </main>
+
+    <!-- PAGE 2: CONCEPT LAB -->
+    <section id="lab" class="page-view">
+      <div class="ticker-wrap">
+        <div class="ticker-move">
+          LAP 01 // SECTOR PURPLE // CHROMA-KINETIC STUDY // NO BRAKES // F1 × SOUND × MOTION // &nbsp;&nbsp;&nbsp;
+          LAP 01 // SECTOR PURPLE // CHROMA-KINETIC STUDY // NO BRAKES // F1 × SOUND × MOTION // &nbsp;&nbsp;&nbsp;
+        </div>
+      </div>
+
+      <div class="orb-stage">
+        <div class="orb-hud">
+          <span>RENDER: PURE CSS3</span>
+          <span>2.2S CYCLE // 60 FPS</span>
+        </div>
+        <div class="bouncing-orb"></div>
+        <div class="orb-shadow"></div>
+      </div>
+
+      <div class="code-snippet-box">
+        <span class="code-comment">// conceptual_notes.sys</span><br/>
+        <span class="code-red">const</span> mood = [<br/>
+        &nbsp;&nbsp;"pit-lane tension",<br/>
+        &nbsp;&nbsp;"chord progressions in neon purple",<br/>
+        &nbsp;&nbsp;"unpolished tape + sharp silhouettes"<br/>
+        ];<br/><br/>
+        <span class="code-comment">// this page is meant to break &amp; evolve.</span>
+      </div>
+    </section>
+
+    <!-- PAGE 3: CHOREOGRAPHY PORTFOLIO -->
+    <section id="choreo" class="page-view">
+      <div class="notebook-meta">
+        <span>ARCHIVE: MOVEMENT</span>
+        <span>02 ENTRIES</span>
+      </div>
+
+      <article class="reel-card">
+        <div class="reel-placeholder">
+          <div class="play-ring">▶</div>
+          <span>EMBED YOUTUBE / VIMEO REEL HERE</span>
+        </div>
+        <div class="reel-info">
+          <div class="reel-meta">2026 // CONCEPT PIECE</div>
+          <h3>Study 01: Late Braking</h3>
+          <p>Sharp isolations contrasted with fluid floorwork. Exploring speed, deceleration, and stillness.</p>
+        </div>
+      </article>
+
+      <article class="reel-card">
+        <div class="reel-placeholder">
+          <div class="play-ring">▶</div>
+          <span>EMBED YOUTUBE / VIMEO REEL HERE</span>
+        </div>
+        <div class="reel-info">
+          <div class="reel-meta">2026 // GROUP CHOREOGRAPHY</div>
+          <h3>Study 02: Chromatic Shift</h3>
+          <p>Stage direction and movement composition built around live synth transitions.</p>
+        </div>
+      </article>
+
+      <div class="booking-box">
+        <h3>Creative Direction &amp; Booking</h3>
+        <p>Available for choreography, movement coaching, music videos, and visual concepts.</p>
+        <a href="mailto:hbmov.ment@gmail.com?subject=Choreography%20%2F%20Creative%20Direction%20Inquiry" class="cta-btn">
+          Send Inquiry ↗
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function showPage(pageId, btnEl) {
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function jumpTo(pageId, navIndex) {
+      const btns = document.querySelectorAll('.nav-btn');
+      showPage(pageId, btns[navIndex]);
+    }
+  </script>
+</body>
+</html>
