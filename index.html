@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>hbmovment // Movement &amp; Direction</title>
+  <style>
+    /* ================================
+       1. VARIABLES & RESET
+       ================================ */
+    :root {
+      /* World 1: Home / Nature A6 */
+      --home-bg: #0f1612;
+      --home-grid: rgba(134, 239, 172, 0.10);
+      --home-ink: #f3f5ef;
+      --home-muted: #9eb0a2;
+      --moss: #4ade80;
+      --forest: #14532d;
+      --sage-card: rgba(18, 29, 23, 0.72);
+      --home-border: rgba(187, 247, 208, 0.22);
+
+      /* World 2: Concept Lab (F1 x Tyler x Lava) */
+      --lab-bg: #09060e;
+      --neon-purple: #a855f7;
+      --f1-red: #ff2800;
+      --lab-border: rgba(168, 85, 247, 0.35);
+
+      --font-mono: 'Courier New', Courier, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--home-bg);
+      color: var(--home-ink);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.5s ease;
+    }
+
+    /* Switch body tone when entering Lab world */
+    body.lab-mode {
+      background-color: var(--lab-bg);
+    }
+
+    /* ================================
+       2. AMBIENT NATURE VIDEO BACKGROUND
+       (Visible on Home & Work)
+       ================================ */
+    .bg-video-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+      /* Soft animated nature fallback until you add your Vimeo/MP4 link */
+      background:
+        radial-gradient(circle at 20% 30%, rgba(34, 197, 94, 0.16), transparent 50%),
+        radial-gradient(circle at 80% 75%, rgba(20, 83, 45, 0.45), transparent 55%),
+        linear-gradient(160deg, #0b120e 0%, #111d16 50%, #090e0b 100%);
+    }
+
+    body.lab-mode .bg-video-layer {
+      opacity: 0.08;
+    }
+
+    /* Optional Vimeo/MP4 looping video fits full screen behind the grid */
+    .bg-video-layer video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.28;
+      filter: saturate(0.85) contrast(1.05);
+    }
+
+    /* Exposed A6 Notebook Grid Overlay */
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(var(--home-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--home-grid) 1px, transparent 1px);
+      background-size: 26px 26px;
+      transition: opacity 0.5s ease;
+    }
+
+    body.lab-mode .grid-overlay {
+      opacity: 0.18;
+    }
+
+    /* ================================
+       3. MOBILE-FIRST SHELL
+       ================================ */
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      border-left: 1px dashed var(--home-border);
+      border-right: 1px dashed var(--home-border);
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(2px);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px dashed var(--home-border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+      background: rgba(15, 22, 18, 0.82);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+      transition: all 0.4s ease;
+    }
+
+    body.lab-mode .top-bar {
+      background: rgba(9, 6, 14, 0.88);
+      border-bottom-color: var(--lab-border);
+    }
+
+    .nav-btn {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--home-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn.active {
+      color: var(--home-ink);
+      border: 1px dashed var(--moss);
+      background: rgba(74, 222, 128, 0.14);
+    }
+
+    body.lab-mode .nav-btn.active {
+      border-color: var(--neon-purple);
+      background: rgba(168, 85, 247, 0.2);
+    }
+
+    .page-view {
+      display: none;
+      flex: 1;
+      padding: 20px 16px 44px;
+      animation: pageFade 0.4s ease forwards;
+    }
+
+    .page-view.active {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @keyframes pageFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================================
+       4. SHARED ORGANIC LAVA MORPH
+       ================================ */
+    @keyframes lavaMorph {
+      0%   { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: translate(0, 0) rotate(0deg) scale(1); }
+      33%  { border-radius: 38% 62% 64% 36% / 44% 58% 42% 56%; transform: translate(8px, -10px) rotate(12deg) scale(1.06); }
+      66%  { border-radius: 70% 30% 50% 50% / 30% 60% 40% 70%; transform: translate(-8px, 6px) rotate(-10deg) scale(0.96); }
+      100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: translate(0, 0) rotate(0deg) scale(1); }
+    }
+
+    /* ================================
+       5. PAGE 1: NATURE A6 HOME
+       ================================ */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--moss);
+      border: 1px dashed rgba(74, 222, 128, 0.45);
+      padding: 6px 12px;
+      border-radius: 999px;
+      width: fit-content;
+      background: rgba(20, 83, 45, 0.25);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--moss);
+      box-shadow: 0 0 8px var(--moss);
+    }
+
+    .hero-organic {
+      position: relative;
+      padding: 24px 18px;
+      border: 1px dashed var(--home-border);
+      /* Non-conforming rounded notebook cutout */
+      border-radius: 30px 14px 34px 18px;
+      background: var(--sage-card);
+      overflow: hidden;
+    }
+
+    /* Flowing green lava globe accent on the homepage */
+    .home-lava-orb {
+      position: absolute;
+      top: -24px;
+      right: -18px;
+      width: 135px;
+      height: 135px;
+      background: radial-gradient(circle at 35% 35%, #bbf7d0 0%, #22c55e 40%, #14532d 85%);
+      opacity: 0.42;
+      filter: blur(10px);
+      animation: lavaMorph 11s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .hero-organic h1 {
+      font-size: 2.15rem;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-organic p {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--home-muted);
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Friendly organic sheet links */
+    .sheet-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 20px;
+      border: 1px dashed var(--home-border);
+      /* Asymmetrical organic edges */
+      border-radius: 18px 32px 16px 28px;
+      background: var(--sage-card);
+      color: var(--home-ink);
+      text-align: left;
+      width: 100%;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.25s ease;
+    }
+
+    .sheet-link:active { transform: scale(0.98); }
+
+    .sheet-link.lab-portal {
+      border-color: rgba(168, 85, 247, 0.5);
+      background: linear-gradient(125deg, rgba(20, 12, 32, 0.88), rgba(45, 10, 20, 0.72));
+    }
+
+    .sheet-link.work-portal:hover {
+      border-color: var(--moss);
+    }
+
+    .sheet-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--moss);
+      display: block;
+      margin-bottom: 4px;
+      letter-spacing: 0.08em;
+    }
+
+    .sheet-tag.lab-tag { color: var(--f1-red); }
+
+    .sheet-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .connect-strip {
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1px dashed var(--home-border);
+    }
+
+    .connect-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--home-muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .social-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .social-pill {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      color: var(--home-ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 11px;
+      border-radius: 999px;
+      border: 1px solid var(--home-border);
+      background: var(--sage-card);
+      transition: all 0.2s ease;
+    }
+
+    .social-pill:hover {
+      border-color: var(--moss);
+      color: var(--moss);
+    }
+
+    /* ================================
+       6. PAGE 2: CONCEPT LAB (LAVA WORLD)
+       ================================ */
+    .ticker-wrap {
+      width: 100%;
+      overflow: hidden;
+      background: var(--f1-red);
+      color: #09060e;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 11px;
+      padding: 7px 0;
+      white-space: nowrap;
+      border-radius: 999px;
+    }
+
+    .ticker-move {
+      display: inline-block;
+      animation: marquee 14s linear infinite;
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Lava Globe Stage */
+    .orb-stage {
+      height: 290px;
+      border: 1px dashed var(--neon-purple);
+      border-radius: 42px 22px 46px 26px;
+      background: radial-gradient(circle at 50% 55%, rgba(168, 85, 247, 0.25), rgba(9, 6, 14, 0.96) 72%);
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding-bottom: 38px;
+      overflow: hidden;
+    }
+
+    /* Flowing liquid lava globe background inside the Lab stage */
+    .lava-globe {
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      top: 40px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255, 40, 0, 0.72), transparent 60%),
+        radial-gradient(circle at 70% 65%, rgba(168, 85, 247, 0.85), transparent 62%),
+        linear-gradient(135deg, #2e1065, #7f1d1d);
+      filter: blur(18px);
+      opacity: 0.7;
+      animation: lavaMorph 9s ease-in-out infinite;
+    }
+
+    .orb-hud {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: #d8b4fe;
+      letter-spacing: 0.1em;
+      z-index: 3;
+    }
+
+    .bouncing-orb {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      position: relative;
+      z-index: 3;
+      background: radial-gradient(
+        circle at 30% 28%,
+        #ffffff 0%,
+        #f59e0b 6%,
+        var(--f1-red) 35%,
+        var(--neon-purple) 70%,
+        #1e0a3c 100%
+      );
+      box-shadow:
+        0 0 28px rgba(168, 85, 247, 0.9),
+        0 0 55px rgba(255, 40, 0, 0.55),
+        inset -10px -10px 20px rgba(0, 0, 0, 0.65);
+      animation: bounceOrb 2.2s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+    }
+
+    .orb-shadow {
+      position: absolute;
+      bottom: 28px;
+      width: 70px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.75), rgba(255, 40, 0, 0.25), transparent 70%);
+      filter: blur(4px);
+      z-index: 2;
+      animation: shadowScale 2.2s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+    }
+
+    @keyframes bounceOrb {
+      0%, 100% { transform: translateY(0) scaleX(1.16) scaleY(0.84); }
+      12%      { transform: translateY(-20px) scaleX(0.92) scaleY(1.08); }
+      50%      { transform: translateY(-130px) scaleX(1) scaleY(1); }
+      88%      { transform: translateY(-15px) scaleX(0.94) scaleY(1.06); }
+    }
+
+    @keyframes shadowScale {
+      0%, 100% { transform: scale(1.15); opacity: 0.9; }
+      50%      { transform: scale(0.45); opacity: 0.25; }
+    }
+
+    .code-snippet-box {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      padding: 18px;
+      background: rgba(15, 10, 24, 0.85);
+      border: 1px dashed var(--lab-border);
+      border-radius: 16px 30px 18px 26px;
+      color: #e9d5ff;
+    }
+
+    /* ================================
+       7. PAGE 3: CHOREOGRAPHY & APPROACHABLE WORK
+       ================================ */
+    .reel-card {
+      border: 1px dashed var(--home-border);
+      border-radius: 26px 14px 26px 18px;
+      background: var(--sage-card);
+      overflow: hidden;
+    }
+
+    .reel-placeholder {
+      height: 165px;
+      background: linear-gradient(135deg, rgba(20, 83, 45, 0.55) 0%, #0f1612 70%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px dashed var(--home-border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--home-muted);
+    }
+
+    .play-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--moss);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--home-ink);
+      font-size: 14px;
+      padding-left: 3px;
+    }
+
+    .reel-info { padding: 15px 16px; }
+    .reel-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--moss); margin-bottom: 4px; }
+    .reel-info h3 { font-size: 1.05rem; margin-bottom: 5px; }
+    .reel-info p { font-size: 13px; color: var(--home-muted); line-height: 1.45; }
+
+    /* Approachable "How we work together" box */
+    .collab-box {
+      border: 1px dashed var(--moss);
+      border-radius: 20px 32px 20px 32px;
+      background: rgba(20, 83, 45, 0.24);
+      padding: 20px 18px;
+    }
+
+    .collab-box h3 { font-size: 1.15rem; margin-bottom: 8px; }
+    .collab-box p { font-size: 13px; color: var(--home-muted); line-height: 1.5; margin-bottom: 12px; }
+
+    .collab-list {
+      list-style: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--home-ink);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .cta-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 13px;
+      border-radius: 999px;
+      background: var(--moss);
+      color: #09130c;
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Video Architecture (swap src="" with your Vimeo/MP4 direct link later) -->
+  <div class="bg-video-layer" aria-hidden="true">
+    <video autoplay muted loop playsinline>
+      <!-- Paste your looping nature video URL inside src="" when ready -->
+      <!-- <source src="YOUR_VIMEO_OR_MP4_LINK.mp4" type="video/mp4" /> -->
+    </video>
+  </div>
+
+  <!-- Exposed A6 Grid -->
+  <div class="grid-overlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <span id="brand-badge" style="color: var(--moss);">A6 // NATURE</span>
+      <nav style="display: flex; gap: 4px;">
+        <button class="nav-btn active" onclick="showPage('home', this)">Index</button>
+        <button class="nav-btn" onclick="showPage('lab', this)">Lab</button>
+        <button class="nav-btn" onclick="showPage('choreo', this)">Work</button>
+      </nav>
+    </header>
+
+    <!-- PAGE 1: NATURE A6 HOME -->
+    <main id="home" class="page-view active">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>Open for 2027 choreography &amp; direction</span>
+      </div>
+
+      <section class="hero-organic">
+        <div class="home-lava-orb" aria-hidden="true"></div>
+        <h1>hbmovment<br><span style="color: var(--moss);">Movement &amp;</span><br>Direction.</h1>
+        <p>
+          Hi—I build movement, visual concepts, and loose-leaf digital experiments.
+          This is my living notebook: rooted in nature and rhythm on the outside,
+          kinetic chaos in the lab.
+        </p>
+      </section>
+
+      <button class="sheet-link lab-portal" onclick="jumpTo('lab', 1)">
+        <div>
+          <span class="sheet-tag lab-tag">ENTER ANOTHER WORLD // LAB</span>
+          <span class="sheet-title">F1 × Purple Lava Lab</span>
+        </div>
+        <span style="font-family: var(--font-mono); font-size: 1.2rem;">→</span>
+      </button>
+
+      <button class="sheet-link work-portal" onclick="jumpTo('choreo', 2)">
+        <div>
+          <span class="sheet-tag">PORTFOLIO &amp; BOOKING</span>
+          <span class="sheet-title">Choreography &amp; Work</span>
+        </div>
+        <span style="font-family: var(--font-mono); font-size: 1.2rem; color: var(--moss);">→</span>
+      </button>
+
+      <section class="connect-strip">
+        <span class="connect-label">Say hi / Connect</span>
+        <div class="social-grid">
+          <a href="mailto:hbmov.ment@gmail.com" class="social-pill">Email ↗</a>
+          <a href="https://instagram.com/hbmovment" target="_blank" rel="noopener noreferrer" class="social-pill">@hbmovment ↗</a>
+        </div>
+      </section>
+    </main>
+
+    <!-- PAGE 2: CONCEPT LAB (LAVA GLOBE WORLD) -->
+    <section id="lab" class="page-view">
+      <div class="ticker-wrap">
+        <div class="ticker-move">
+          SECTOR PURPLE // LAVA STUDY // NO BRAKES // F1 × SOUND × MOTION // &nbsp;&nbsp;&nbsp;
+          SECTOR PURPLE // LAVA STUDY // NO BRAKES // F1 × SOUND × MOTION // &nbsp;&nbsp;&nbsp;
+        </div>
+      </div>
+
+      <div class="orb-stage">
+        <div class="lava-globe" aria-hidden="true"></div>
+        <div class="orb-hud">
+          <span>LAVA TEXTURE: ON</span>
+          <span>2.2S CYCLE // 60 FPS</span>
+        </div>
+        <div class="bouncing-orb"></div>
+        <div class="orb-shadow"></div>
+      </div>
+
+      <div class="code-snippet-box">
+        <span style="color:#a855f7;">// conceptual_notes.sys</span><br/>
+        A completely different atmosphere inside the same notebook—where speed,
+        liquid glow, and raw sound live without rules.
+      </div>
+    </section>
+
+    <!-- PAGE 3: CHOREOGRAPHY & APPROACHABLE WORK -->
+    <section id="choreo" class="page-view">
+      <article class="reel-card">
+        <div class="reel-placeholder">
+          <div class="play-ring">▶</div>
+          <span>VIMEO / YOUTUBE REEL SLOT 01</span>
+        </div>
+        <div class="reel-info">
+          <div class="reel-meta">2026 // CONCEPT PIECE</div>
+          <h3>Study 01: Late Braking</h3>
+          <p>Sharp isolations contrasted with fluid floorwork. Exploring speed, deceleration, and stillness.</p>
+        </div>
+      </article>
+
+      <article class="reel-card">
+        <div class="reel-placeholder">
+          <div class="play-ring">▶</div>
+          <span>VIMEO / YOUTUBE REEL SLOT 02</span>
+        </div>
+        <div class="reel-info">
+          <div class="reel-meta">2026 // GROUP CHOREOGRAPHY</div>
+          <h3>Study 02: Chromatic Shift</h3>
+          <p>Stage direction and movement composition built around live synth transitions.</p>
+        </div>
+      </article>
+
+      <div class="collab-box">
+        <h3>Let’s make something together</h3>
+        <p>No stiff corporate forms—just tell me the vibe, timeline, and what you're building.</p>
+        <ul class="collab-list">
+          <li>+ Choreography &amp; movement coaching</li>
+          <li>+ Creative direction for music &amp; visual projects</li>
+          <li>+ Rehearsal prep &amp; camera-friendly blocking</li>
+        </ul>
+        <a href="mailto:hbmov.ment@gmail.com?subject=Let's%20Collaborate%20%E2%80%94%20hbmovment" class="cta-btn">
+          Email hbmov.ment@gmail.com ↗
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function showPage(pageId, btnEl) {
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+
+      const isLab = pageId === 'lab';
+      document.body.classList.toggle('lab-mode', isLab);
+      const badge = document.getElementById('brand-badge');
+      badge.textContent = isLab ? 'A6 // LAVA LAB' : 'A6 // NATURE';
+      badge.style.color = isLab ? '#ff2800' : '#4ade80';
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function jumpTo(pageId, navIndex) {
+      const btns = document.querySelectorAll('.nav-btn');
+      showPage(pageId, btns[navIndex]);
+    }
+  </script>
+</body>
+</html>
